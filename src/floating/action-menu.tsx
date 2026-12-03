@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import type { Result } from "@semio/utils";
 import { Button } from "../buttons/button";
-import type { IconName } from "../icons/registry";
+import { resolveIcon, type IconName } from "../icons/registry";
 import { NestedItem } from "../nested-elements/item";
 import { Size, Variant } from "../types";
 import { Dropdown } from "./dropdown";
+import { Tooltip } from "./tooltip";
 
 export interface ActionMenuItem {
   id: string;
@@ -90,10 +91,24 @@ export function ActionMenu({
             size={iconOnly ? Size.Sm : Size.Md}
             variant={variant}
             visuals="inverted-border"
-            leftIcon={menu.icon}
+            leftIcon={
+              iconOnly ? (
+                // The Tooltip wraps the glyph rather than the button: the button is already
+                // the Dropdown's `asChild` trigger, and a second Radix trigger slotted onto
+                // the same element would have to forward its ref and handlers through
+                // `Tooltip`, which does not. The span fills the button's square glyph box,
+                // so hovering anywhere on the button shows the label.
+                <Tooltip content={menu.label}>
+                  <span className="grid size-full place-items-center">
+                    {resolveIcon(menu.icon)}
+                  </span>
+                </Tooltip>
+              ) : (
+                menu.icon
+              )
+            }
             rightIcon={iconOnly ? undefined : "menu-trigger"}
             altText={menu.label}
-            title={menu.label}
             aria-disabled={busy || undefined}
           >
             {iconOnly ? undefined : menu.label}
