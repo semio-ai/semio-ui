@@ -79,6 +79,12 @@ export interface TreeRowProps {
  * injected resolver. Row-level *interaction* (selection gestures, hover
  * emphasis) is not wired here — the composed `TreeGrid` or a consumer wrapper
  * owns it, which keeps accessibility with whoever owns the gesture.
+ *
+ * The element that paints the background tint carries `data-row-tint`, so a test or
+ * consumer reads the row's painted tint (`getComputedStyle(el).backgroundColor`) from
+ * `row.querySelector("[data-row-tint]")` rather than by its position in the markup. It
+ * transitions between colours, so a read meant to compare paints waits for its
+ * animations to finish.
  */
 export function TreeRow({
   depth,
@@ -125,6 +131,7 @@ export function TreeRow({
       {/* Background tint — always present so selection/hover changes transition. */}
       <div
         aria-hidden
+        data-row-tint=""
         className="pointer-events-none absolute inset-0 transition-colors duration-150 ease-out"
         style={{ backgroundColor: visual?.background ?? "transparent" }}
       />

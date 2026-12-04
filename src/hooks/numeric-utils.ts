@@ -169,10 +169,15 @@ export function calculateSteppedValue(
 }
 
 /**
- * Creates a formatted display value for blur/final state
+ * Formats a value for display at rest (blurred or committed) with `sigFigs` decimals.
+ *
+ * A value that rounds to zero is shown without a sign: `toFixed` keeps the sign of a tiny
+ * negative such as `-0.001`, and "-0.00" reads as a different number than "0.00". Only the
+ * text changes; rounding the value itself would collapse small ranges such as 0.001–0.004.
  */
 export function formatDisplayValue(value: number, sigFigs: number): string {
-  return value.toFixed(sigFigs);
+  const text = value.toFixed(sigFigs);
+  return /^-0(\.0+)?$/.test(text) ? text.slice(1) : text;
 }
 
 /**

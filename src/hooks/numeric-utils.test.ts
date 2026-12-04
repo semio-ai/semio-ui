@@ -296,6 +296,19 @@ describe("formatDisplayValue", () => {
   it("should handle negative numbers", () => {
     expect(formatDisplayValue(-10.5, 2)).toBe("-10.50");
   });
+
+  it("shows a value that rounds to zero without a sign", () => {
+    expect(formatDisplayValue(-0.001, 2)).toBe("0.00");
+    expect(formatDisplayValue(-0.4, 0)).toBe("0");
+    expect(formatDisplayValue(-0, 2)).toBe("0.00");
+    expect(formatDisplayValue(-1e-9, 3)).toBe("0.000");
+  });
+
+  it("keeps the sign of a negative that does not round to zero", () => {
+    expect(formatDisplayValue(-0.005, 2)).toBe("-0.01");
+    expect(formatDisplayValue(-0.01, 2)).toBe("-0.01");
+    expect(formatDisplayValue(-0.6, 0)).toBe("-1");
+  });
 });
 
 describe("validateNumericChange", () => {
