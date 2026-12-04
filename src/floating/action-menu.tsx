@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import type { Result } from "@semio/utils";
 import { Button } from "../buttons/button";
-import type { IconName } from "../icons/registry";
+import { resolveIcon, type IconName } from "../icons/registry";
 import { NestedItem } from "../nested-elements/item";
 import { Size, Variant } from "../types";
 import { Dropdown } from "./dropdown";
+import { Tooltip } from "./tooltip";
 
 export interface ActionMenuItem {
   id: string;
@@ -50,6 +51,7 @@ export function ActionMenu({
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<ActionMenuFeedback>();
+  const [tooltipOpen, setTooltipOpen] = useState(false);
   const publish = (value: ActionMenuFeedback | undefined) => {
     setFeedback(value);
     onFeedback?.(value);
@@ -90,11 +92,44 @@ export function ActionMenu({
             size={iconOnly ? Size.Sm : Size.Md}
             variant={variant}
             visuals="inverted-border"
-            leftIcon={menu.icon}
+            leftIcon={
+              iconOnly ? (
+                // The Tooltip wraps the glyph rather than the button: the button is already
+                // the Dropdown's `asChild` trigger, and a second Radix trigger slotted onto
+                // the same element would have to forward its ref and handlers through
+                // `Tooltip`, which does not. The span fills the button's square glyph box,
+                // so hovering anywhere on the button shows the label. Keyboard focus lands
+                // on the button, never the span, so the button opens the controlled
+                // tooltip itself. It portals with the menu because a caller passes a
+                // container when the page's body sits beneath its own layer, as a toast's
+                // viewport does.
+                <Tooltip
+                  content={menu.label}
+                  controlledState={[tooltipOpen, setTooltipOpen]}
+                  portalContainer={portalContainer}
+                >
+                  <span className="grid size-full place-items-center">
+                    {resolveIcon(menu.icon)}
+                  </span>
+                </Tooltip>
+              ) : (
+                menu.icon
+              )
+            }
             rightIcon={iconOnly ? undefined : "menu-trigger"}
             altText={menu.label}
-            title={menu.label}
             aria-disabled={busy || undefined}
+            onFocus={
+              iconOnly
+                ? (event) => {
+                    // Only keyboard focus: a pointer press already showed the label on
+                    // hover, and focus the menu hands back after a pointer choice should
+                    // not raise it again.
+                    if (event.currentTarget.matches(":focus-visible")) setTooltipOpen(true);
+                  }
+                : undefined
+            }
+            onBlur={iconOnly ? () => setTooltipOpen(false) : undefined}
           >
             {iconOnly ? undefined : menu.label}
           </Button>
