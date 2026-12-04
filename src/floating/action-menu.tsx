@@ -51,6 +51,7 @@ export function ActionMenu({
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [feedback, setFeedback] = useState<ActionMenuFeedback>();
+  const [tooltipOpen, setTooltipOpen] = useState(false);
   const publish = (value: ActionMenuFeedback | undefined) => {
     setFeedback(value);
     onFeedback?.(value);
@@ -97,8 +98,16 @@ export function ActionMenu({
                 // the Dropdown's `asChild` trigger, and a second Radix trigger slotted onto
                 // the same element would have to forward its ref and handlers through
                 // `Tooltip`, which does not. The span fills the button's square glyph box,
-                // so hovering anywhere on the button shows the label.
-                <Tooltip content={menu.label}>
+                // so hovering anywhere on the button shows the label. Keyboard focus lands
+                // on the button, never the span, so the button opens the controlled
+                // tooltip itself. It portals with the menu because a caller passes a
+                // container when the page's body sits beneath its own layer, as a toast's
+                // viewport does.
+                <Tooltip
+                  content={menu.label}
+                  controlledState={[tooltipOpen, setTooltipOpen]}
+                  portalContainer={portalContainer}
+                >
                   <span className="grid size-full place-items-center">
                     {resolveIcon(menu.icon)}
                   </span>
@@ -110,6 +119,17 @@ export function ActionMenu({
             rightIcon={iconOnly ? undefined : "menu-trigger"}
             altText={menu.label}
             aria-disabled={busy || undefined}
+            onFocus={
+              iconOnly
+                ? (event) => {
+                    // Only keyboard focus: a pointer press already showed the label on
+                    // hover, and focus the menu hands back after a pointer choice should
+                    // not raise it again.
+                    if (event.currentTarget.matches(":focus-visible")) setTooltipOpen(true);
+                  }
+                : undefined
+            }
+            onBlur={iconOnly ? () => setTooltipOpen(false) : undefined}
           >
             {iconOnly ? undefined : menu.label}
           </Button>
