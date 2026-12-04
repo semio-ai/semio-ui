@@ -71,14 +71,15 @@ export function useTooltipAnchor(options: UseTooltipAnchorOptions): UseTooltipAn
   const id = options.id || autoId;
   const ref = useRef<THREE.Object3D>(null);
 
-  const {
-    registerAnchor,
-    unregisterAnchor,
-    updateAnchorPosition,
-    updateAnchorContent,
-    updateCursorPosition,
-    logCoordinateDebug,
-  } = useTooltipStore();
+  // The store's actions alone: they never change, so an anchor does not
+  // re-render when another overlay's state does.
+  const registerAnchor = useTooltipStore((state) => state.registerAnchor);
+  const unregisterAnchor = useTooltipStore((state) => state.unregisterAnchor);
+  const updateAnchorPosition = useTooltipStore((state) => state.updateAnchorPosition);
+  const updateAnchorContent = useTooltipStore((state) => state.updateAnchorContent);
+  const updateCursorPosition = useTooltipStore((state) => state.updateCursorPosition);
+  const logCoordinateDebug = useTooltipStore((state) => state.logCoordinateDebug);
+  const toggleTooltip = useTooltipStore((state) => state.toggleTooltip);
 
   // Get both immediate and root contexts
   // Immediate context for canvas-relative calculations
@@ -134,9 +135,15 @@ export function useTooltipAnchor(options: UseTooltipAnchorOptions): UseTooltipAn
     updateAnchorContent(id, memoizedContent);
   }, [id, memoizedContent, updateAnchorContent]);
 
-  // Update bounding box position every frame
+  // Update the bounding box position every frame while the overlay shows.
+  // Projecting reads the DOM's layout (canvases, rects) and walks the anchor's
+  // object, and a canvas can hold hundreds of anchors (a timeline's violation
+  // spans), so an anchor whose overlay is hidden skips it. An overlay shown
+  // without a position waits for the next frame's: the portal draws only
+  // anchors with one.
   useFrame(({ camera }) => {
     if (!ref.current) return;
+    if (!useTooltipStore.getState().visibility.get(id)?.visible) return;
 
     // Calculate 3D bounding box
     const boundingBox = new THREE.Box3().setFromObject(ref.current);
@@ -321,7 +328,6 @@ export function useTooltipAnchor(options: UseTooltipAnchorOptions): UseTooltipAn
   // Click handler for mode === 'click': toggles visibility.
   // If this anchor belongs to a group, dismiss other group members first
   // so only one overlay per group is visible at a time.
-  const store = useTooltipStore();
   const clickTriggerId = `${id}-click`;
   const handleClick = useCallback(
     (event: ThreeEvent<MouseEvent>) => {
@@ -350,9 +356,17 @@ export function useTooltipAnchor(options: UseTooltipAnchorOptions): UseTooltipAn
         }
       }
 
-      store.toggleTooltip(id, clickTriggerId);
+      toggleTooltip(id, clickTriggerId);
     },
-    [id, clickTriggerId, options.group, options.axis, store, rootHost, updateCursorPosition],
+    [
+      id,
+      clickTriggerId,
+      options.group,
+      options.axis,
+      toggleTooltip,
+      rootHost,
+      updateCursorPosition,
+    ],
   );
 
   // Build result based on mode and axis tracking
