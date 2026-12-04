@@ -239,3 +239,8 @@ Behavior that needs a real DOM (focus, keyboard, roving `tabIndex`) is covered b
 **vitest browser mode** (`*.browser.tsx`, real Chromium via Playwright); pure
 logic and markup use node unit tests (`*.test.ts(x)`). Run `npm run test:unit`
 (fast, no browser) or `npm run test:browser`.
+
+A row's painted tint is on the element marked `data-row-tint`, so a test reads it as
+`getComputedStyle(row.querySelector("[data-row-tint]")).backgroundColor` rather than by
+its position in the row's markup. The tint transitions, so wait for that element's
+animations to finish before comparing two paints.

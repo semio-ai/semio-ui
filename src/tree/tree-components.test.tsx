@@ -91,6 +91,13 @@ describe("TreeRow", () => {
     expect(html).toContain("background-color:blue");
   });
 
+  it("marks the element that paints the background tint", () => {
+    const html = renderToStaticMarkup(
+      <TreeRow depth={0} label={<span>x</span>} visual={{ bar: "red", background: "blue" }} />,
+    );
+    expect(html).toMatch(/<div[^>]*data-row-tint=""[^>]*style="background-color:blue"/);
+  });
+
   it("asserts no ARIA role by default, but applies the opt-in tree seams", () => {
     const plain = renderToStaticMarkup(<TreeRow depth={0} label={<span>x</span>} />);
     expect(plain).not.toContain("role=");
