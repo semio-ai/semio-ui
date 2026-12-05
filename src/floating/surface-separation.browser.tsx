@@ -424,3 +424,25 @@ test.each(THEMES)("%s: the arrow fill matches the surface it hangs off", async (
     }
   }
 });
+
+/**
+ * The least a section panel (`.card-section`) must stand apart from the surface it sits on.
+ *
+ * Section panels are the rows a settings list or a detail pane groups, drawn on the
+ * modal's or panel's own `layout-*-base`. Their default sits at 1.32:1 against that
+ * ground in both themes. The floor sits lower because near black there is little room
+ * left to darken: a section darker than a `#1e1e1e` ground reaches about 1.19:1 at
+ * best. It still catches the failure that matters, a section the colour of its ground.
+ */
+const SECTION_FLOOR = 1.15;
+
+test.each(THEMES)("%s: a section panel stands apart from layout-*-base", (theme) => {
+  const section = paintOf(theme, "card-section").background;
+  expect(section, "`.card-section` background did not resolve").not.toBe("rgba(0, 0, 0, 0)");
+  const ground = GROUND[theme][0];
+  const measured = ratio(composite(section, "#000"), composite(ground.color, "#000"));
+  expect(
+    measured,
+    `${theme}: section against ${ground.name} measured ${measured.toFixed(3)}:1`,
+  ).toBeGreaterThanOrEqual(SECTION_FLOOR);
+});

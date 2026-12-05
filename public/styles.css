@@ -1206,6 +1206,14 @@
     @apply dark:bg-layout-dark-deep-inset bg-layout-light-deep-inset;
   }
 
+  /* A section panel inside a modal or a panel, flat on its ground. Its fill is the
+   * `layout-*-section` token rather than a ramp step, so an app that moves
+   * `layout-*-base` sets the section token beside it and the two stay apart. */
+  .card-section {
+    @apply rounded-md;
+    @apply dark:bg-layout-dark-section bg-layout-light-section;
+  }
+
   .card-transparent {
     @apply rounded-md shadow-lg;
     @apply dark:bg-layout-dark-deep-inset/90 bg-layout-light-deep-inset/90 backdrop-blur-xl;
