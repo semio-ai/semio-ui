@@ -52,6 +52,21 @@
   --color-layout-dark-inset: var(--color-neutral-800);
   --color-layout-light-deep-inset: #ededed;
   --color-layout-dark-deep-inset: var(--color-neutral-900);
+  /* A section panel: the grouped rows inside a modal or a panel (settings lists,
+   * detail fields). Its own token so an app that moves `layout-*-base` can move
+   * the sections with it and keep them apart from the surface around them. The
+   * default sits between `inset` and `deep-inset`, which separates it from
+   * `base` in both themes. */
+  --color-layout-light-section: color-mix(
+    in oklab,
+    var(--color-layout-light-inset) 50%,
+    var(--color-layout-light-deep-inset)
+  );
+  --color-layout-dark-section: color-mix(
+    in oklab,
+    var(--color-layout-dark-inset) 50%,
+    var(--color-layout-dark-deep-inset)
+  );
 
   --color-success: var(--color-green-500);
   --color-success-50: var(--color-green-50);
