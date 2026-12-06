@@ -140,7 +140,9 @@ export function Modal({
   const popupRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const showFooter = footer || footerStatus || onSubmit || onCancel;
-  const showHeader = title || description;
+  // The header holds the title row, so controls placed beside the close button
+  // need it even when the dialog has no title or description of its own.
+  const showHeader = title || description || headerActions;
   const submitButton = onSubmit && (
     <Button
       tabIndex={0}
