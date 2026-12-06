@@ -17,6 +17,12 @@ export interface ModalProps {
    * dialog's content reports into, such as a count of warnings that opens their
    * details. Kept out of the title so the heading's accessible name stays the
    * title alone, and out of the body so a control appearing never resizes it.
+   *
+   * Pass it, as `null` while there is nothing to show, for as long as a control
+   * may appear. Any value but `undefined` keeps the header, at least a button
+   * tall, from the first render: a dialog without a title or description would
+   * otherwise gain its header with the first control, and the body below would
+   * shrink by the header's height.
    */
   headerActions?: ReactNode;
   /** Custom actions inside the standard divided footer. */
@@ -141,8 +147,12 @@ export function Modal({
   const footerRef = useRef<HTMLDivElement>(null);
   const showFooter = footer || footerStatus || onSubmit || onCancel;
   // The header holds the title row, so controls placed beside the close button
-  // need it even when the dialog has no title or description of its own.
-  const showHeader = title || description || headerActions;
+  // need it even when the dialog has no title or description of its own. It is
+  // kept for the slot rather than for what the slot holds now, so that a control
+  // appearing later does not add the header and shrink the body.
+  const hasActionsSlot = headerActions !== undefined;
+  const showHeader = title || description || hasActionsSlot;
+  const showClose = !dismissDisabled || showDisabledClose;
   const submitButton = onSubmit && (
     <Button
       tabIndex={0}
@@ -302,7 +312,7 @@ export function Modal({
                             rows of buttons share one rhythm. */}
                         <div className="flex flex-row items-center gap-3">
                           {headerActions}
-                          {(!dismissDisabled || showDisabledClose) && (
+                          {showClose && (
                             <Dialog.Close
                               render={(props) => (
                                 <Button
@@ -313,6 +323,20 @@ export function Modal({
                                   leftIcon="close"
                                 />
                               )}
+                            />
+                          )}
+                          {/* Without a close button the row is only as tall as the
+                              title, and a control appearing in the slot would make
+                              it taller. An unseen button of the close button's size
+                              holds that height instead; `invisible` keeps it out of
+                              the accessibility tree and the tab order. */}
+                          {!showClose && hasActionsSlot && (
+                            <Button
+                              aria-hidden
+                              tabIndex={-1}
+                              className="invisible"
+                              variant={variant}
+                              leftIcon="close"
                             />
                           )}
                         </div>

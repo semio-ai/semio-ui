@@ -29,6 +29,27 @@ test("renders header actions in a visible header when the modal has no title or 
   expect(action.closest(".hidden")).toBeNull();
 });
 
+test("keeps the header for a supplied but empty slot, without an unseen control in the tab order", () => {
+  render(
+    <Modal open dismissDisabled onStateChange={() => {}} headerActions={null}>
+      Body
+    </Modal>,
+  );
+  const heading = screen.getByRole("heading");
+  expect(heading.closest(".hidden")).toBeNull();
+  // The spacer that holds the row's height is neither announced nor focusable.
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+});
+
+test("has no header when the dialog has no title, description or slot", () => {
+  render(
+    <Modal open onStateChange={() => {}}>
+      Body
+    </Modal>,
+  );
+  expect(screen.getByRole("heading", { hidden: true }).closest(".hidden")).not.toBeNull();
+});
+
 test("keeps header actions out of the title, so the heading is named by the title alone", () => {
   render(
     <Modal
