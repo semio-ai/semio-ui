@@ -110,6 +110,23 @@ export interface TooltipStore {
   clearDebugHistory: () => void;
 }
 
+/**
+ * `positions` without `anchorId`'s, the same map when it holds none. An anchor
+ * projects its position only while its overlay shows (`useTooltipAnchor`), so
+ * a hidden overlay's position would be stale by the time it shows again: it
+ * goes when the overlay hides, and a re-shown overlay is drawn from its next
+ * projection.
+ */
+function withoutPosition(
+  positions: Map<string, ScreenPosition>,
+  anchorId: string,
+): Map<string, ScreenPosition> {
+  if (!positions.has(anchorId)) return positions;
+  const next = new Map(positions);
+  next.delete(anchorId);
+  return next;
+}
+
 export const useTooltipStore = create<TooltipStore>()(
   devtools(
     subscribeWithSelector((set, get) => ({
@@ -138,6 +155,19 @@ export const useTooltipStore = create<TooltipStore>()(
       },
 
       unregisterAnchor: (id: string) => {
+        // An id the store holds nothing for leaves it as it is: each removal
+        // copies the store's maps and notifies every subscriber, which a
+        // canvas unmounting thousands of meshes would pay once per mesh.
+        const held = get();
+        if (
+          !held.anchors.has(id) &&
+          !held.positions.has(id) &&
+          !held.cursorPositions.has(id) &&
+          !held.visibility.has(id) &&
+          !held.triggers.has(id)
+        ) {
+          return;
+        }
         set((state) => {
           const anchors = new Map(state.anchors);
           const positions = new Map(state.positions);
@@ -311,6 +341,7 @@ export const useTooltipStore = create<TooltipStore>()(
             if (!stillVisible) {
               // Clean up trigger associations when fully hidden
               triggers.delete(anchorId);
+              return { visibility, triggers, positions: withoutPosition(state.positions, anchorId) };
             }
           }
 
@@ -341,7 +372,7 @@ export const useTooltipStore = create<TooltipStore>()(
               lastTrigger: undefined,
             });
           });
-          return { visibility };
+          return { visibility, positions: new Map() };
         });
       },
 
@@ -360,7 +391,7 @@ export const useTooltipStore = create<TooltipStore>()(
             });
           }
           triggers.delete(anchorId);
-          return { visibility, triggers };
+          return { visibility, triggers, positions: withoutPosition(state.positions, anchorId) };
         });
       },
 
@@ -498,7 +529,6 @@ export const useTooltipStore = create<TooltipStore>()(
           if (newHistory.length > currentState._maxDebugHistory) {
             newHistory.splice(0, newHistory.length - currentState._maxDebugHistory);
           }
-
 
           return { debugHistory: newHistory };
         });

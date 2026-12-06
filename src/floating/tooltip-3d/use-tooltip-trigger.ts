@@ -71,7 +71,11 @@ export function useTooltipTrigger(
   const hideTimeoutRef = useRef<number | null>(null);
   const { showDelay = 16 } = options;
 
-  const { showTooltip, hideTooltip, toggleTooltip } = useTooltipStore();
+  // The store's actions alone: they never change, so a trigger does not
+  // re-render when an overlay's state does.
+  const showTooltip = useTooltipStore((state) => state.showTooltip);
+  const hideTooltip = useTooltipStore((state) => state.hideTooltip);
+  const toggleTooltip = useTooltipStore((state) => state.toggleTooltip);
 
   // Clear any pending timeouts
   const clearTimeouts = useCallback(() => {

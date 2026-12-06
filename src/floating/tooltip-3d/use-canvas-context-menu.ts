@@ -47,10 +47,17 @@ const PortalKeybindingProvider = KeybindingProvider as (
 /**
  * Hook for right-click context menus on R3F meshes.
  *
- * Registers a context-menu anchor in the overlay store and returns an
- * `onContextMenu` handler to attach to any R3F mesh. When triggered,
- * the handler captures the world-space intersection point and screen
- * position, then shows an interactive menu at the cursor location.
+ * Returns an `onContextMenu` handler to attach to any R3F mesh. When
+ * triggered, the handler captures the world-space intersection point and
+ * screen position, registers the menu's anchor in the overlay store with
+ * content evaluated then, and shows an interactive menu at the cursor
+ * location.
+ *
+ * A menu touches the overlay store only once it has been opened: until then
+ * it holds no anchor and no store subscription. A canvas can carry a menu on
+ * every one of thousands of meshes (a timeline's keys), and an anchor
+ * registered per mesh at mount costs a copy of the store's anchors per
+ * registration, so mounting them grows with the square of their count.
  *
  * @example
  * ```tsx
@@ -75,7 +82,12 @@ export function useCanvasContextMenu(
   const triggerId = `${id}-trigger`;
   const rootHost = useRootTooltipHost();
 
-  const { registerAnchor, unregisterAnchor, showTooltip, dismissOverlay } = useTooltipStore();
+  // The store's actions alone: they never change, so a menu does not
+  // re-render when another overlay's state does.
+  const registerAnchor = useTooltipStore((state) => state.registerAnchor);
+  const unregisterAnchor = useTooltipStore((state) => state.unregisterAnchor);
+  const showTooltip = useTooltipStore((state) => state.showTooltip);
+  const dismissOverlay = useTooltipStore((state) => state.dismissOverlay);
 
   // Store the latest context so the lazy content function reads it
   const contextRef = useRef<CanvasContextMenuContext>({
@@ -91,25 +103,9 @@ export function useCanvasContextMenu(
   const keybindingMapRef = useRef(keybindingMap);
   keybindingMapRef.current = keybindingMap;
 
-  // Register a placeholder anchor on mount. The real content is set
-  // at invocation time in onContextMenu so it captures current state.
-  useEffect(() => {
-    registerAnchor({
-      id,
-      content: null,
-      positioning: {
-        side: "bottom",
-        offset: 2,
-        axis: "none",
-      },
-      mode: "context-menu",
-      interactive: true,
-      priority: options.priority,
-      group: options.group,
-    });
-
-    return () => unregisterAnchor(id);
-  }, [id, options.priority, options.group, registerAnchor, unregisterAnchor]);
+  // Whether this menu's anchor is in the store: it is registered when the
+  // menu opens, and removed on unmount.
+  const registered = useRef(false);
 
   // Participate in the global single-open-menu lock so opening any Dropdown
   // dismisses an open canvas context menu (mirrors the existing reverse: a
@@ -117,23 +113,41 @@ export function useCanvasContextMenu(
   // The canvas menu lives in its own overlay store, so without this it stayed
   // open when a Dropdown opened elsewhere. Hold the lock while visible; release
   // when hidden. `close` is stable so re-right-clicking doesn't evict itself.
+  //
+  // The visibility is watched from the moment the menu opens until it hides:
+  // a subscription held for the menu's whole life runs on every change to the
+  // store, once per mounted menu.
   const close = useCallback(() => dismissOverlay(id), [dismissOverlay, id]);
-  useEffect(() => {
+  const stopWatching = useRef<(() => void) | null>(null);
+  const watchVisibility = useCallback(() => {
+    if (stopWatching.current) return;
     const unsubscribe = useTooltipStore.subscribe(
       (state) => state.visibility.get(id)?.visible ?? false,
       (visible) => {
         if (visible) {
           takeDropdownOpenLock(close);
-        } else {
-          releaseDropdownOpenLock(close);
+          return;
         }
+        releaseDropdownOpenLock(close);
+        unsubscribe();
+        if (stopWatching.current === unsubscribe) stopWatching.current = null;
       },
     );
-    return () => {
-      releaseDropdownOpenLock(close);
-      unsubscribe();
-    };
+    stopWatching.current = unsubscribe;
   }, [id, close]);
+
+  useEffect(
+    () => () => {
+      stopWatching.current?.();
+      stopWatching.current = null;
+      releaseDropdownOpenLock(close);
+      if (registered.current) {
+        registered.current = false;
+        unregisterAnchor(id);
+      }
+    },
+    [id, close, unregisterAnchor],
+  );
 
   const onContextMenu = useCallback(
     (event: ThreeEvent<PointerEvent>) => {
@@ -160,8 +174,10 @@ export function useCanvasContextMenu(
 
       contextRef.current = { worldPosition, screenPosition };
 
-      // Dismiss any existing instance first (repositions on re-right-click)
+      // Dismiss any existing instance first (repositions on re-right-click),
+      // then watch the visibility of the one about to show.
       dismissOverlay(id);
+      watchVisibility();
 
       // Eagerly evaluate items with current state so the menu content
       // is a snapshot — standard context menu behavior.
@@ -190,13 +206,24 @@ export function useCanvasContextMenu(
         group: options.group,
         screenPosition,
       });
+      registered.current = true;
 
       // Use a microtask to ensure the dismiss + re-register are processed
       queueMicrotask(() => {
         showTooltip(id, triggerId);
       });
     },
-    [id, triggerId, rootHost, registerAnchor, dismissOverlay, showTooltip, options.priority, options.group],
+    [
+      id,
+      triggerId,
+      rootHost,
+      registerAnchor,
+      dismissOverlay,
+      watchVisibility,
+      showTooltip,
+      options.priority,
+      options.group,
+    ],
   );
 
   return { onContextMenu, anchorId: id };
