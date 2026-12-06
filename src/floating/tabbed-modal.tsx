@@ -11,6 +11,8 @@ export interface TabbedModalProps {
   title?: string | ReactNode;
   description?: string | ReactNode;
   headerBottom?: ReactNode;
+  /** See `Modal.headerActions`. Forwarded as-is. */
+  headerActions?: ReactNode;
   footerStatus?: ReactNode;
   dismissDisabled?: boolean;
   showDisabledClose?: boolean;
@@ -95,6 +97,7 @@ export function TabbedModal({
   title,
   description,
   headerBottom,
+  headerActions,
   footerStatus,
   dismissDisabled = false,
   showDisabledClose = false,
@@ -141,6 +144,7 @@ export function TabbedModal({
         title={title}
         description={description}
         headerBottom={combinedHeaderBottom}
+        headerActions={headerActions}
         footerStatus={footerStatus}
         dismissDisabled={dismissDisabled}
         showDisabledClose={showDisabledClose}

@@ -12,6 +12,19 @@ export interface ModalProps {
   title?: string | ReactNode;
   description?: string | ReactNode;
   headerBottom?: ReactNode;
+  /**
+   * Controls in the title row, just left of the close button: an indicator the
+   * dialog's content reports into, such as a count of warnings that opens their
+   * details. Kept out of the title so the heading's accessible name stays the
+   * title alone, and out of the body so a control appearing never resizes it.
+   *
+   * Pass it, as `null` while there is nothing to show, for as long as a control
+   * may appear. Any value but `undefined` keeps the header, at least a button
+   * tall, from the first render: a dialog without a title or description would
+   * otherwise gain its header with the first control, and the body below would
+   * shrink by the header's height.
+   */
+  headerActions?: ReactNode;
   /** Custom actions inside the standard divided footer. */
   footer?: ReactNode;
   /** Status or error content to the left of the footer actions. */
@@ -114,6 +127,7 @@ export function Modal({
   title,
   description,
   headerBottom,
+  headerActions,
   footer,
   footerStatus,
   dismissDisabled = false,
@@ -132,7 +146,13 @@ export function Modal({
   const popupRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const showFooter = footer || footerStatus || onSubmit || onCancel;
-  const showHeader = title || description;
+  // The header holds the title row, so controls placed beside the close button
+  // need it even when the dialog has no title or description of its own. It is
+  // kept for the slot rather than for what the slot holds now, so that a control
+  // appearing later does not add the header and shrink the body.
+  const hasActionsSlot = headerActions !== undefined;
+  const showHeader = title || description || hasActionsSlot;
+  const showClose = !dismissDisabled || showDisabledClose;
   const submitButton = onSubmit && (
     <Button
       tabIndex={0}
@@ -288,19 +308,38 @@ export function Modal({
                         >
                           {title}
                         </Dialog.Title>
-                        {(!dismissDisabled || showDisabledClose) && (
-                          <Dialog.Close
-                            render={(props) => (
-                              <Button
-                                {...props}
-                                altText="Close"
-                                disabled={dismissDisabled}
-                                variant={variant}
-                                leftIcon="close"
-                              />
-                            )}
-                          />
-                        )}
+                        {/* Spaced as the footer's actions are, so the dialog's two
+                            rows of buttons share one rhythm. */}
+                        <div className="flex flex-row items-center gap-3">
+                          {headerActions}
+                          {showClose && (
+                            <Dialog.Close
+                              render={(props) => (
+                                <Button
+                                  {...props}
+                                  altText="Close"
+                                  disabled={dismissDisabled}
+                                  variant={variant}
+                                  leftIcon="close"
+                                />
+                              )}
+                            />
+                          )}
+                          {/* Without a close button the row is only as tall as the
+                              title, and a control appearing in the slot would make
+                              it taller. An unseen button of the close button's size
+                              holds that height instead; `invisible` keeps it out of
+                              the accessibility tree and the tab order. */}
+                          {!showClose && hasActionsSlot && (
+                            <Button
+                              aria-hidden
+                              tabIndex={-1}
+                              className="invisible"
+                              variant={variant}
+                              leftIcon="close"
+                            />
+                          )}
+                        </div>
                       </div>
                       <Dialog.Description className="text-sm/6 text-black/50 dark:text-white/50">
                         {description ?? ""}
