@@ -296,7 +296,9 @@ export function Modal({
                         >
                           {title}
                         </Dialog.Title>
-                        <div className="flex flex-row items-center gap-1">
+                        {/* Spaced as the footer's actions are, so the dialog's two
+                            rows of buttons share one rhythm. */}
+                        <div className="flex flex-row items-center gap-3">
                           {headerActions}
                           {(!dismissDisabled || showDisabledClose) && (
                             <Dialog.Close
