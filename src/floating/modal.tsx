@@ -12,6 +12,13 @@ export interface ModalProps {
   title?: string | ReactNode;
   description?: string | ReactNode;
   headerBottom?: ReactNode;
+  /**
+   * Controls in the title row, just left of the close button: an indicator the
+   * dialog's content reports into, such as a count of warnings that opens their
+   * details. Kept out of the title so the heading's accessible name stays the
+   * title alone, and out of the body so a control appearing never resizes it.
+   */
+  headerActions?: ReactNode;
   /** Custom actions inside the standard divided footer. */
   footer?: ReactNode;
   /** Status or error content to the left of the footer actions. */
@@ -114,6 +121,7 @@ export function Modal({
   title,
   description,
   headerBottom,
+  headerActions,
   footer,
   footerStatus,
   dismissDisabled = false,
@@ -288,19 +296,22 @@ export function Modal({
                         >
                           {title}
                         </Dialog.Title>
-                        {(!dismissDisabled || showDisabledClose) && (
-                          <Dialog.Close
-                            render={(props) => (
-                              <Button
-                                {...props}
-                                altText="Close"
-                                disabled={dismissDisabled}
-                                variant={variant}
-                                leftIcon="close"
-                              />
-                            )}
-                          />
-                        )}
+                        <div className="flex flex-row items-center gap-1">
+                          {headerActions}
+                          {(!dismissDisabled || showDisabledClose) && (
+                            <Dialog.Close
+                              render={(props) => (
+                                <Button
+                                  {...props}
+                                  altText="Close"
+                                  disabled={dismissDisabled}
+                                  variant={variant}
+                                  leftIcon="close"
+                                />
+                              )}
+                            />
+                          )}
+                        </div>
                       </div>
                       <Dialog.Description className="text-sm/6 text-black/50 dark:text-white/50">
                         {description ?? ""}

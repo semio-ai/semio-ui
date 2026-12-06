@@ -173,3 +173,19 @@ export const Error: Story = {
     variant: Variant.Error,
   },
 };
+
+/** A control in the title row, left of the close button, such as a warning count. */
+export const WithHeaderActions: Story = {
+  render: (args) => <ModalRenderer {...args} />,
+  args: {
+    title: "Modal Title",
+    description: "Modal Description",
+    children: lorem,
+    variant: Variant.Default,
+    headerActions: (
+      <Button visuals="inverted" leftIcon="status-warning">
+        2
+      </Button>
+    ),
+  },
+};
