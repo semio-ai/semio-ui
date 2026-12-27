@@ -394,12 +394,16 @@ const InnerSliderNumberField = forwardRef(
                 "group-has-focus/input-wrapper:bg-neutral-900/20",
               focusState !== FocusState.FocusedLabel ? "cursor-ew-resize" : "cursor-text",
               labelFallbackColorClass,
-              "variant-scope grid-area-label sized-text place-items-center rounded-[1px] text-left",
+              "variant-scope grid-area-label sized-text rounded-[1px] text-left",
               "sized-inner-group-item variant-text-caret-color font-mono",
               "focus:outline-none",
 
               "pointer-events-none select-none group-has-focus/input-wrapper:pointer-events-auto group-has-focus/input-wrapper:select-auto",
-              "transition-all transition-discrete delay-75",
+              // Only these properties animate, so the text color always follows its
+              // source at once. The delay on pointer-events keeps the second click of
+              // a double-click on the value: without it, that click lands on the name
+              // and starts renaming it.
+              "transition-[background-color,pointer-events,user-select] transition-discrete delay-75",
               // Show ellipsis when the text gets too long
               "w-full max-w-full min-w-0 truncate px-1",
             )}
