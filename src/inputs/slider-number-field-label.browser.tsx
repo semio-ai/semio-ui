@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
 // The real compiled stylesheet: alignment, color and transitions are all CSS, and
@@ -8,7 +8,7 @@ import { SliderNumberField } from "./slider-number-field";
 
 const NAME = "Head";
 
-async function renderSlider() {
+async function renderSlider(onLabelChange: (label: string) => void = () => {}) {
   const { container } = await render(
     <div style={{ width: "300px" }}>
       <SliderNumberField
@@ -16,7 +16,7 @@ async function renderSlider() {
         min={0}
         max={1}
         label={NAME}
-        onLabelChange={() => {}}
+        onLabelChange={onLabelChange}
         onChange={() => {}}
         units="mm"
       />
@@ -70,7 +70,8 @@ test("the name's color changes at once", async () => {
 });
 
 test("a double-click on the name edits the value, and a later click renames", async () => {
-  const { field, name, value } = await renderSlider();
+  const onLabelChange = vi.fn();
+  const { field, name, value } = await renderSlider(onLabelChange);
   await userEvent.dblClick(field, { position: { x: 20, y: 10 } });
   expect(document.activeElement).toBe(value);
   await expect.poll(() => value.readOnly).toBe(false);
@@ -78,4 +79,6 @@ test("a double-click on the name edits the value, and a later click renames", as
   await expect.poll(() => getComputedStyle(name).pointerEvents).toBe("auto");
   await userEvent.click(name);
   expect(document.activeElement).toBe(name);
+  await userEvent.keyboard("{End}s");
+  expect(onLabelChange).toHaveBeenCalledWith(`${NAME}s`);
 });
