@@ -69,8 +69,13 @@ test("the name's color changes at once", async () => {
   }
 });
 
-test("a double-click on the name edits the value instead of renaming", async () => {
-  const { field, value } = await renderSlider();
+test("a double-click on the name edits the value, and a later click renames", async () => {
+  const { field, name, value } = await renderSlider();
   await userEvent.dblClick(field, { position: { x: 20, y: 10 } });
   expect(document.activeElement).toBe(value);
+  await expect.poll(() => value.readOnly).toBe(false);
+
+  await expect.poll(() => getComputedStyle(name).pointerEvents).toBe("auto");
+  await userEvent.click(name);
+  expect(document.activeElement).toBe(name);
 });
